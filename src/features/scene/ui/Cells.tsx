@@ -1,28 +1,31 @@
 import type { Level, Point } from '../../../shared/document';
 import { samePoint } from '../../../shared/grid';
+import { surfaceAt, surfaceLabel } from '../../acoustics/lib/surface';
 
 export function Cells({ level, interactive, onTile }: {
   level: Level;
   interactive: boolean;
   onTile: (position: Point) => void;
 }) {
-  const landmarks = [
+  const landmarks: readonly (readonly [string, Point])[] = [
     ['起点', level.spawn],
     ['信标点', level.beacon],
-    ['踏板 A', level.plates.A],
-    ['踏板 B', level.plates.B],
-    ['闸门 A', level.gates.A],
-    ['闸门 B', level.gates.B],
+    ['声响大门', level.gate],
     ['出口', level.exit],
-  ] as const;
-  return level.map.flatMap((row, y) => [...row].map((tile, x) => {
+    ...level.listeners.map((point, index) => [`监听器 ${index + 1}`, point] as const),
+  ];
+  return level.map.flatMap((row, y) => [...row].map((glyph, x) => {
     const point = { x, y };
     const id = x + ':' + y;
     const label = landmarks.find(([, position]) => samePoint(position, point))?.[0];
-    if (tile === '#') return <span className="cell wall" key={id} aria-hidden="true" />;
-    return <button type="button" key={id} className={'cell floor' + (x > 9 ? ' chamber-east' : x > 5 ? ' chamber-central' : '') + (y === 4 ? ' corridor' : '')}
+    if (glyph === '#') return <span className="cell wall" key={id} aria-hidden="true" />;
+    const surface = surfaceAt(level, point) ?? 'solid';
+    const isGate = samePoint(level.gate, point);
+    return <button type="button" key={id}
+      className={'cell floor surface-' + surface + (isGate ? ' gate-cell' : '')}
       disabled={!interactive}
-      tabIndex={label ? undefined : -1} aria-label={label ? `前往${label}` : `前往 ${x},${y}`}
-      data-tile={id} onClick={() => onTile(point)} />;
+      tabIndex={label ? undefined : -1}
+      aria-label={label ? `前往${label}` : `前往 ${x},${y}，${surfaceLabel[surface]}`}
+      data-tile={id} data-surface={surface} onClick={() => onTile(point)} />;
   }));
 }

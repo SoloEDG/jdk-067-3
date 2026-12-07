@@ -1,10 +1,10 @@
-import type { Direction, Gate, Level, Point } from '../../../shared/document';
+import type { Direction, Level, Point } from '../../../shared/document';
 import { addDirection, samePoint } from '../../../shared/grid';
 import { obstruction } from './movement';
 
 export function routeTo(
   level: Level,
-  gates: Record<Gate, boolean>,
+  gateOpen: boolean,
   from: Point,
   target: Point,
 ): Direction[] | null {
@@ -15,7 +15,7 @@ export function routeTo(
     if (samePoint(position, target)) return steps;
     for (const direction of directions) {
       const next = addDirection(position, direction);
-      if (visited.has(key(next)) || obstruction(level, gates, next)) continue;
+      if (visited.has(key(next)) || obstruction(level, gateOpen, next)) continue;
       visited.add(key(next));
       queue.push({ position: next, steps: [...steps, direction] });
     }

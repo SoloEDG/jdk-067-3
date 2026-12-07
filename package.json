@@ -6,7 +6,11 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
-    "build": "vite build"
+    "build": "vite build",
+    "verify:engine": "esbuild scripts/verify-engine.ts --bundle --platform=node --format=esm --outfile=.verify-engine.mjs && node .verify-engine.mjs",
+    "verify:e2e": "esbuild scripts/verify-e2e.ts --bundle --platform=node --format=esm --outfile=.verify-e2e.mjs && node .verify-e2e.mjs",
+    "verify:rounds": "esbuild scripts/verify-rounds.ts --bundle --platform=node --format=esm --outfile=.verify-rounds.mjs && node .verify-rounds.mjs",
+    "verify:ui": "esbuild scripts/verify-ui.tsx --bundle --platform=node --format=cjs --outfile=.verify-ui.cjs && node .verify-ui.cjs"
   },
   "dependencies": {
     "react": "^19.2.0",

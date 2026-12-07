@@ -5,7 +5,7 @@ import type { Divergence } from '../lib/divergence';
 function describe(outcome: Outcome) {
   switch (outcome.kind) {
     case 'take': return '从分身 ' + outcome.from + ' 接到信标';
-    case 'gate': return '被闸门 ' + outcome.gate + ' 挡住';
+    case 'gate': return '被声响大门挡住';
     case 'wall': return '碰到墙壁';
     case 'miss': return '没有接到信标';
     case 'pick': return '拾取地面信标';

@@ -7,5 +7,6 @@ export function reachedExit(level: Level, world: World, active: number) {
   const player = world.actors.find(actor => actor.id === active);
   return active === roundLimit && player !== undefined &&
     samePoint(player.position, level.exit) && 'holder' in world.beacon &&
-    world.beacon.holder === active && relayProgress(world) === roundLimit - 1;
+    world.beacon.holder === active && relayProgress(world) === roundLimit - 1 &&
+    world.acoustics.unlockedAt !== null;
 }

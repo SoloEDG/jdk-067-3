@@ -1,6 +1,8 @@
 import type { CSSProperties } from 'react';
-import type { Gate, Level, Point, World } from '../../../shared/document';
+import { Ear } from 'lucide-react';
+import type { Level, Point, World } from '../../../shared/document';
 import { samePoint } from '../../../shared/grid';
+import { SoundRings } from '../../acoustics/ui/SoundRings';
 import { Cells } from './Cells';
 
 const styles = (point: Point) => ({
@@ -17,9 +19,14 @@ export function Board({ level, world, active, interactive, route, onTile }: {
   onTile: (point: Point) => void;
 }) {
   return <div className="board" style={{ '--cols': level.map[0].length, '--rows': level.map.length } as CSSProperties}
-    aria-label="双门中继站地图">
+    aria-label="北侧大厅声响锁地图">
     <Cells level={level} interactive={interactive} onTile={onTile} />
-    {(['A', 'B'] as const).map(id => <PlateAndGate key={id} world={world} level={level} id={id} />)}
+    <SoundRings acoustics={world.acoustics} tick={world.tick} listeners={level.listeners} />
+    <span className={`marker gate single-gate ${world.gateOpen ? 'powered' : ''}`}
+      style={styles(level.gate)} aria-hidden="true"><i /></span>
+    {level.listeners.map((point, index) =>
+      <span key={index} className={'marker listener listener-' + (index + 1)} style={styles(point)}
+        aria-label={`监听器 ${index + 1}`} data-testid={`listener-${index + 1}`}><i><Ear size={15} /></i></span>)}
     <span className="marker spawn" style={styles(level.spawn)} aria-hidden="true"><i /></span>
     <span className="marker exit" style={styles(level.exit)} aria-hidden="true"><i>↗</i></span>
     {route.map(point => <i className="marker route" key={point.x + ':' + point.y} style={styles(point)} />)}
@@ -36,11 +43,4 @@ export function Board({ level, world, active, interactive, route, onTile }: {
       </span>;
     })}
   </div>;
-}
-
-function PlateAndGate({ world, level, id }: { world: World; level: Level; id: Gate }) {
-  return <>
-    <span className={`marker plate circuit-${id} ${world.gates[id] ? 'powered' : ''}`} style={styles(level.plates[id])} aria-hidden="true"><i>{id}</i></span>
-    <span className={`marker gate circuit-${id} ${world.gates[id] ? 'powered' : ''}`} style={styles(level.gates[id])} aria-hidden="true"><i /></span>
-  </>;
 }

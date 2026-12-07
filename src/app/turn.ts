@@ -2,7 +2,9 @@ import type { Action, Actor, Frame, Tape, World } from '../shared/document';
 import { addDirection } from '../shared/grid';
 import { recordedAction, firstDivergence, type Divergence } from '../features/echoes';
 import { reachedExit } from '../features/goals';
-import { gatePower, interactWithBeacon } from '../features/mechanisms';
+import { interactWithBeacon } from '../features/mechanisms';
+import { buildAcoustics, emptyAcoustics, makeFootstep } from '../features/acoustics/lib/engine';
+import { isOpen } from '../features/acoustics/model/simulation';
 import { obstruction, station } from '../features/scene';
 
 export type Turn = Readonly<{
@@ -16,7 +18,7 @@ export function initialTurn(active: number): Turn {
   return {
     world: {
       tick: 0, actors, beacon: { position: station.beacon },
-      gates: { A: false, B: false }, handoffs: [], won: false,
+      gateOpen: false, handoffs: [], acoustics: emptyAcoustics, won: false,
     },
     recorded: [],
     divergences: [],
@@ -24,13 +26,19 @@ export function initialTurn(active: number): Turn {
 }
 
 export function advanceTurn(previous: Turn, past: readonly Tape[], action: Action, reference?: Tape): Turn {
-  let world = { ...previous.world, tick: previous.world.tick + 1 };
+  let world: World = { ...previous.world, tick: previous.world.tick + 1 };
   const divergences = [...previous.divergences];
   let recorded = previous.recorded;
+  const footsteps = [...world.acoustics.footsteps];
+
   for (const actor of world.actors) {
     const tape = past[actor.id - 1];
     const { after, frame } = act(world, actor, tape ? recordedAction(tape, world.tick - 1) : action);
     world = after;
+    if (frame.outcome.kind === 'move') {
+      const step = makeFootstep(station, footsteps.length + 1, actor.id, world.tick, frame.position);
+      if (step) footsteps.push(step);
+    }
     if (!tape) recorded = [...recorded, frame];
     const baseline = tape ?? reference;
     if (baseline && !divergences.some(entry => entry.actor === actor.id)) {
@@ -38,6 +46,9 @@ export function advanceTurn(previous: Turn, past: readonly Tape[], action: Actio
       if (difference) divergences.push(difference);
     }
   }
+
+  const acoustics = buildAcoustics(station, footsteps, world.acoustics.unlockedAt);
+  world = { ...world, acoustics, gateOpen: isOpen(acoustics, world.tick) };
   const live = world.actors.length;
   world = { ...world, won: world.won || reachedExit(station, world, live) };
   return { world, recorded, divergences };
@@ -58,11 +69,11 @@ function act(world: World, actor: Actor, action: Action): { after: World; frame:
     return { after: result.world, frame: { action, position: actor.position, outcome: result.outcome } };
   }
   const target = addDirection(actor.position, action);
-  const blocked = obstruction(station, world.gates, target);
+  const blocked = obstruction(station, world.gateOpen, target);
   if (blocked) return { after: world, frame: { action, position: actor.position, outcome: blocked } };
   const actors = world.actors.map(other => other.id === actor.id ? { ...other, position: target } : other);
   return {
-    after: { ...world, actors, gates: gatePower(station, actors) },
+    after: { ...world, actors },
     frame: { action, position: target, outcome: { kind: 'move' } },
   };
 }
